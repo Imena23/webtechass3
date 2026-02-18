@@ -1,17 +1,27 @@
 package com.example.webtechass2.model.restaurant;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "menu_items")
 public class MenuItem {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private String name;
     private String description;
-    private Double price;
+    private double price;
     private String category;
     private boolean available;
 
     public MenuItem() {
     }
 
-    public MenuItem(Long id, String name, String description, Double price, String category, boolean available) {
+    public MenuItem(Long id, String name, String description, double price, String category, boolean available) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -44,11 +54,11 @@ public class MenuItem {
         this.description = description;
     }
 
-    public Double getPrice() {
+    public double getPrice() {
         return price;
     }
 
-    public void setPrice(Double price) {
+    public void setPrice(double price) {
         this.price = price;
     }
 

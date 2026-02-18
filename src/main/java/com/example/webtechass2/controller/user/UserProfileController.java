@@ -2,11 +2,12 @@ package com.example.webtechass2.controller.user;
 
 import com.example.webtechass2.model.user.ApiResponse;
 import com.example.webtechass2.model.user.UserProfile;
+import com.example.webtechass2.service.user.UserService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -15,33 +16,18 @@ import java.util.stream.Collectors;
 @RequestMapping("/api/users")
 public class UserProfileController {
 
-    private List<UserProfile> users = new ArrayList<>();
-
-    public UserProfileController() {
-        // Sample data
-        users.add(new UserProfile(1L, "john_doe", "john@example.com", "John Doe", 30, "USA", "Java Developer", true));
-        users.add(new UserProfile(2L, "jane_smith", "jane@example.com", "Jane Smith", 25, "Canada", "Data Scientist",
-                true));
-        users.add(new UserProfile(3L, "bob_builder", "bob@example.com", "Bob Builder", 40, "UK", "Construction Manager",
-                false));
-        users.add(new UserProfile(4L, "alice_wonder", "alice@example.com", "Alice Wonderland", 22, "USA", "Student",
-                true));
-        users.add(new UserProfile(5L, "charlie_chaplin", "charlie@example.com", "Charlie Chaplin", 55, "UK", "Actor",
-                true));
-    }
+    @Autowired
+    private UserService userService;
 
     @GetMapping
     public ResponseEntity<ApiResponse<List<UserProfile>>> getAllUsers() {
-        return ResponseEntity.ok(new ApiResponse<>(true, "Users retrieved successfully", users));
+        return ResponseEntity.ok(new ApiResponse<>(true, "Users retrieved successfully", userService.getAllUsers()));
     }
 
     @GetMapping("/{userId}")
     public ResponseEntity<ApiResponse<UserProfile>> getUserById(@PathVariable Long userId) {
-        Optional<UserProfile> user = users.stream()
-                .filter(u -> u.getUserId().equals(userId))
-                .findFirst();
-
-        return user.map(u -> ResponseEntity.ok(new ApiResponse<>(true, "User found", u)))
+        return userService.getUserById(userId)
+                .map(u -> ResponseEntity.ok(new ApiResponse<>(true, "User found", u)))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
                         .body(new ApiResponse<>(false, "User not found", null)));
     }
@@ -53,7 +39,10 @@ public class UserProfileController {
             @RequestParam(required = false) Integer minAge,
             @RequestParam(required = false) Integer maxAge) {
 
-        List<UserProfile> result = users.stream()
+        // Note: Implementing minimal search logic using stream due to complex filter
+        // reqs not yet in repo/service
+        // Ideal: move this logic to service with Specification or custom query
+        List<UserProfile> result = userService.getAllUsers().stream()
                 .filter(u -> (username == null || u.getUsername().toLowerCase().contains(username.toLowerCase())))
                 .filter(u -> (country == null || u.getCountry().equalsIgnoreCase(country)))
                 .filter(u -> (minAge == null || u.getAge() >= minAge))
@@ -65,31 +54,17 @@ public class UserProfileController {
 
     @PostMapping
     public ResponseEntity<ApiResponse<UserProfile>> createUser(@RequestBody UserProfile user) {
-        if (user.getUserId() == null) {
-            user.setUserId((long) (users.size() + 1));
-        }
-        users.add(user);
+        UserProfile newUser = userService.createUser(user);
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new ApiResponse<>(true, "User profile created successfully", user));
+                .body(new ApiResponse<>(true, "User profile created successfully", newUser));
     }
 
     @PutMapping("/{userId}")
     public ResponseEntity<ApiResponse<UserProfile>> updateUser(@PathVariable Long userId,
             @RequestBody UserProfile userDetails) {
-        Optional<UserProfile> userOptional = users.stream()
-                .filter(u -> u.getUserId().equals(userId))
-                .findFirst();
-
-        if (userOptional.isPresent()) {
-            UserProfile user = userOptional.get();
-            user.setUsername(userDetails.getUsername());
-            user.setEmail(userDetails.getEmail());
-            user.setFullName(userDetails.getFullName());
-            user.setAge(userDetails.getAge());
-            user.setCountry(userDetails.getCountry());
-            user.setBio(userDetails.getBio());
-            user.setActive(userDetails.isActive());
-            return ResponseEntity.ok(new ApiResponse<>(true, "User updated successfully", user));
+        UserProfile updatedUser = userService.updateUser(userId, userDetails);
+        if (updatedUser != null) {
+            return ResponseEntity.ok(new ApiResponse<>(true, "User updated successfully", updatedUser));
         } else {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new ApiResponse<>(false, "User not found", null));
@@ -99,15 +74,13 @@ public class UserProfileController {
     @PatchMapping("/{userId}/status")
     public ResponseEntity<ApiResponse<UserProfile>> updateUserStatus(@PathVariable Long userId,
             @RequestParam boolean active) {
-        Optional<UserProfile> userOptional = users.stream()
-                .filter(u -> u.getUserId().equals(userId))
-                .findFirst();
-
+        Optional<UserProfile> userOptional = userService.getUserById(userId);
         if (userOptional.isPresent()) {
             UserProfile user = userOptional.get();
             user.setActive(active);
+            UserProfile updatedUser = userService.createUser(user); // Save
             String status = active ? "activated" : "deactivated";
-            return ResponseEntity.ok(new ApiResponse<>(true, "User " + status + " successfully", user));
+            return ResponseEntity.ok(new ApiResponse<>(true, "User " + status + " successfully", updatedUser));
         } else {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(new ApiResponse<>(false, "User not found", null));
@@ -116,7 +89,7 @@ public class UserProfileController {
 
     @DeleteMapping("/{userId}")
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable Long userId) {
-        boolean removed = users.removeIf(u -> u.getUserId().equals(userId));
+        boolean removed = userService.deleteUser(userId);
         if (removed) {
             return ResponseEntity.ok(new ApiResponse<>(true, "User deleted successfully", null));
         } else {

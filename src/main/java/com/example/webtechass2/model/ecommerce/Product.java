@@ -1,10 +1,20 @@
 package com.example.webtechass2.model.ecommerce;
 
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "products")
 public class Product {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long productId;
     private String name;
     private String description;
-    private Double price;
+    private double price;
     private String category;
     private int stockQuantity;
     private String brand;
@@ -12,7 +22,7 @@ public class Product {
     public Product() {
     }
 
-    public Product(Long productId, String name, String description, Double price, String category, int stockQuantity,
+    public Product(Long productId, String name, String description, double price, String category, int stockQuantity,
             String brand) {
         this.productId = productId;
         this.name = name;
@@ -47,11 +57,11 @@ public class Product {
         this.description = description;
     }
 
-    public Double getPrice() {
+    public double getPrice() {
         return price;
     }
 
-    public void setPrice(Double price) {
+    public void setPrice(double price) {
         this.price = price;
     }
 

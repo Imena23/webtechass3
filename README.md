@@ -24,7 +24,7 @@ It includes REST APIs for:
 *   `GET /api/books/search?title={title}`: Search books by title.
 *   `POST /api/books`: Add a new book.
 *   `DELETE /api/books/{id}`: Delete a book.
-
+ 
 ### 2. Student Registration API
 *   **Base URL**: `/api/students`
 *   `GET /api/students`: List all students.
